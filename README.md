@@ -2,7 +2,7 @@
 
 An end-to-end data project on online bookstore data using **PostgreSQL**. It covers relational table design with foreign keys, 20 SQL queries from basic filters to joins and aggregations, and an interactive sales dashboard that presents the findings.
 
-**Live dashboard:** [View the dashboard](https://shantanu-sharma-dev.github.io/online-bookstore-sql-dashboard/)
+**Live dashboard:** [View the dashboard](https://shantanu-sharma-dev.github.io/online-bookstore-sql-dashboard/Bookstore%20sales%20dashboard.html)
 
 ## Project Overview
 
