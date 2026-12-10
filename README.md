@@ -109,5 +109,4 @@ The dashboard turns the order data into an interactive view with year and genre 
 
 - PostgreSQL
 - SQL
-- MsExcel
 - Power BI
