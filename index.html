@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Data Dashboard</title>
+<style>
+:root{
+  --bg:#f6f9f9;--panel:#ffffff;--ink:#12292b;--muted:#5d7476;--line:#d8e3e3;
+  --teal:#0e6b6b;--teal-soft:#a9d3d0;--amber:#c98a12;--track:#e8f0f0;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1a1b;--panel:#142425;--ink:#e6f1f0;--muted:#8fa9a9;--line:#254042;
+    --teal:#4fc0b8;--teal-soft:#2a5c5a;--amber:#e3b04a;--track:#1c3234;color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 48px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:16px}
+h1{font:600 30px/1.15 Georgia,"Times New Roman",serif;margin:0}
+header p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:190px}
+select:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:24px 0 8px;border-bottom:1px solid var(--line)}
+.kpi{padding:4px 18px 18px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .v{font:600 28px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .s{font-size:13px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.panel.wide{grid-column:1/-1}
+h2{font:600 17px/1.3 Georgia,serif;margin:0}
+.q{color:var(--muted);font-size:13px;margin:2px 0 14px}
+.row{display:grid;grid-template-columns:128px 1fr 78px;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.row .t{height:14px;background:var(--track);border-radius:3px;overflow:hidden}
+.row .f{height:100%;background:var(--teal-soft);border-radius:3px}
+.row.hl .f{background:var(--teal)}
+.row.lo .f{background:var(--amber)}
+.row .n{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:190px;padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.col .b{width:100%;background:var(--teal-soft);border-radius:3px 3px 0 0;min-height:2px}
+.col.max .b{background:var(--teal)}
+.col .m{font-size:12px;color:var(--muted);margin-top:6px}
+.col .a{font-size:11px;color:var(--muted);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:480px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.note{margin-top:24px;color:var(--muted);font-size:13px;max-width:80ch}
+.note code{background:var(--track);padding:1px 5px;border-radius:3px}
+@media (max-width:760px){
+  .grid{grid-template-columns:1fr}
+  .kpi{border-left:0;padding-left:0}
+  .row{grid-template-columns:104px 1fr 70px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Hospital Data Dashboard</h1>
+      <p>Patients, doctors, length of stay and medical expenses, built from the ten SQL queries in this project.</p>
+    </div>
+    <div>
+      <label for="city">City</label>
+      <select id="city"></select>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Patients by department</h2>
+      <p class="q">Queries 3 and 9</p>
+      <div id="dept"></div>
+      <div class="legend"><span><i style="background:var(--teal)"></i>Top 3</span><span><i style="background:var(--amber)"></i>Lowest 3</span></div>
+    </section>
+    <section class="panel">
+      <h2>Patients by city</h2>
+      <p class="q">Query 7</p>
+      <div id="city-bars"></div>
+    </section>
+    <section class="panel">
+      <h2>Average stay by department (days)</h2>
+      <p class="q">Query 8</p>
+      <div id="stay"></div>
+    </section>
+    <section class="panel">
+      <h2>Medical expenses by month</h2>
+      <p class="q">Query 10</p>
+      <div class="cols" id="months"></div>
+    </section>
+    <section class="panel wide">
+      <h2>Hospital comparison</h2>
+      <p class="q">Queries 4 and 5</p>
+      <div class="scroll"><table id="hosp"></table></div>
+    </section>
+  </div>
+
+  <p class="note">This dashboard runs on sample data so it works without a database. To use your own data, export the <code>Hospital_data</code> table as JSON and replace the <code>DATA</code> array in this file. Each row needs the same columns as the table.</p>
+</div>
+
+<script>
+/* ---------- Sample data (replace with your Hospital_data rows) ---------- */
+const DATA = (function(){
+  let s = 42; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const hospitals = [
+    ["City Care Hospital","Jodhpur"],["Marwar Medical Centre","Jodhpur"],
+    ["Pink City Hospital","Jaipur"],["Aravali Health Institute","Jaipur"],
+    ["Lake View Hospital","Udaipur"],["Desert Rose Hospital","Bikaner"]
+  ];
+  const depts = {Cardiology:[9,4200],Orthopedics:[8,3600],Neurology:[11,4800],Pediatrics:[4,2200],Oncology:[14,6200],Emergency:[3,3100],Radiology:[2,1800]};
+  const names = Object.keys(depts), out = [];
+  for (let i = 0; i < 72; i++) {
+    const h = pick(hospitals), d = pick(names), [base, rate] = depts[d];
+    const adm = new Date(Date.UTC(2025, 0, 1) + Math.floor(rnd() * 355) * 864e5);
+    const stay = Math.max(1, Math.round(base * (0.5 + rnd())));
+    const dis = new Date(adm.getTime() + stay * 864e5);
+    const patients = 6 + Math.floor(rnd() * 40);
+    out.push({
+      hospital_name:h[0], location:h[1], department:d,
+      doctors_count:3 + Math.floor(rnd() * 13), patients_count:patients,
+      admission_date:adm.toISOString().slice(0,10), discharge_date:dis.toISOString().slice(0,10),
+      medical_expenses:Math.round(patients * stay * rate * (0.8 + rnd() * 0.4))
+    });
+  }
+  return out;
+})();
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat("en-IN");
+const money = v => "₹" + nf.format(Math.round(v));
+const short = v => v >= 1e7 ? "₹" + (v/1e7).toFixed(1) + "Cr" : v >= 1e5 ? "₹" + (v/1e5).toFixed(1) + "L" : "₹" + nf.format(Math.round(v));
+const days = r => r.discharge_date ? (new Date(r.discharge_date) - new Date(r.admission_date)) / 864e5 : null;
+function group(rows, key, fn){
+  const m = new Map();
+  rows.forEach(r => { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m].map(([k, v]) => ({k, ...fn(v)}));
+}
+const sum = (a, f) => a.reduce((t, r) => t + (f(r) || 0), 0);
+function bars(el, items, fmt, hlTop, hlLow){
+  const max = Math.max(...items.map(i => i.v), 1);
+  el.innerHTML = items.map((i, n) => {
+    const cls = n < hlTop ? "hl" : (hlLow && n >= items.length - hlLow ? "lo" : "");
+    return `<div class="row ${cls}"><span>${i.k}</span><div class="t"><div class="f" style="width:${(i.v/max*100).toFixed(1)}%"></div></div><span class="n">${fmt(i.v)}</span></div>`;
+  }).join("");
+}
+
+/* ---------- Render ---------- */
+function render(city){
+  const rows = city === "All" ? DATA : DATA.filter(r => r.location === city);
+
+  // KPIs (queries 1, 2, 4, 5, 6)
+  const totalPatients = sum(rows, r => r.patients_count);
+  const avgDoctors = sum(rows, r => r.doctors_count) / rows.length;
+  const byHosp = group(rows, r => r.hospital_name, v => ({
+    patients:sum(v, r => r.patients_count), exp:sum(v, r => r.medical_expenses),
+    days:sum(v, r => days(r))
+  })).sort((a, b) => b.exp - a.exp);
+  const totalDays = sum(rows, r => days(r));
+  const longest = rows.filter(r => r.discharge_date).sort((a, b) => days(b) - days(a))[0];
+  $("kpis").innerHTML = `
+    <div class="kpi"><div class="v">${nf.format(totalPatients)}</div><div class="l">Total patients</div></div>
+    <div class="kpi"><div class="v">${avgDoctors.toFixed(1)}</div><div class="l">Average doctors per record</div></div>
+    <div class="kpi"><div class="v">${short(byHosp[0].exp)}</div><div class="l">Highest expenses</div><div class="s">${byHosp[0].k}</div></div>
+    <div class="kpi"><div class="v">${money(sum(rows, r => r.medical_expenses) / (totalDays || 1))}</div><div class="l">Average expense per day</div></div>
+    <div class="kpi"><div class="v">${longest ? days(longest) + " days" : "n/a"}</div><div class="l">Longest stay</div><div class="s">${longest ? longest.hospital_name + ", " + longest.department : ""}</div></div>`;
+
+  // Departments (queries 3, 9)
+  const dept = group(rows, r => r.department, v => ({v:sum(v, r => r.patients_count)})).sort((a, b) => b.v - a.v);
+  bars($("dept"), dept, nf.format, 3, 3);
+
+  // Cities (query 7)
+  bars($("city-bars"), group(rows, r => r.location, v => ({v:sum(v, r => r.patients_count)})).sort((a, b) => b.v - a.v), nf.format, 0, 0);
+
+  // Average stay (query 8)
+  bars($("stay"), group(rows.filter(r => r.discharge_date), r => r.department,
+    v => ({v:sum(v, r => days(r)) / v.length})).sort((a, b) => b.v - a.v), v => v.toFixed(1), 0, 0);
+
+  // Monthly expenses (query 10)
+  const mon = Array(12).fill(0);
+  rows.forEach(r => mon[+r.admission_date.slice(5, 7) - 1] += r.medical_expenses);
+  const mm = Math.max(...mon, 1), names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  $("months").innerHTML = mon.map((v, i) =>
+    `<div class="col ${v === mm ? "max" : ""}"><span class="a">${short(v)}</span><div class="b" style="height:${(v/mm*78).toFixed(1)}%"></div><span class="m">${names[i]}</span></div>`).join("");
+
+  // Hospital table (queries 4, 5)
+  $("hosp").innerHTML = `<thead><tr><th>Hospital</th><th class="r">Patients</th><th class="r">Total expenses</th><th class="r">Expense per day</th></tr></thead><tbody>` +
+    byHosp.map(h => `<tr><td>${h.k}</td><td class="r">${nf.format(h.patients)}</td><td class="r">${money(h.exp)}</td><td class="r">${h.days ? money(h.exp / h.days) : "n/a"}</td></tr>`).join("") + `</tbody>`;
+}
+
+const cities = ["All", ...new Set(DATA.map(r => r.location))];
+$("city").innerHTML = cities.map(c => `<option value="${c}">${c === "All" ? "All cities" : c}</option>`).join("");
+$("city").addEventListener("change", e => render(e.target.value));
+render("All");
+</script>
+</body>
+</html>
